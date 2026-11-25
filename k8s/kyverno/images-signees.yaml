@@ -1,0 +1,36 @@
+# Modèle de politique Kyverno du TP 6 (Kyverno 1.20, chart Helm 3.10.0).
+# Dans le namespace cantine, n'accepte que des images signées par VOTRE workflow (signature keyless du TP 5).
+# Remplacez <votre-compte> par votre compte GitHub, en respectant ses majuscules.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: images-signees
+spec:
+  validationActions: [Deny] # Deny bloque ; Audit laisserait passer et noterait seulement la violation
+  webhookConfiguration:
+    timeoutSeconds: 30
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: cantine
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        resources: [pods]
+        operations: [CREATE, UPDATE]
+  matchImageReferences:
+    - glob: "*" # toutes les images, quel que soit le registre
+  attestors:
+    - name: cosign
+      cosign:
+        keyless:
+          identities:
+            - subject: "https://github.com/<votre-compte>/devsecops-fil-rouge/.github/workflows/ci.yml@refs/heads/main"
+              issuer: "https://token.actions.githubusercontent.com"
+        ctlog:
+          url: https://rekor.sigstore.dev
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.cosign])).all(e, e > 0)
+      message: "image non signée par le workflow attendu"
