@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cantine
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cantine
+  template:
+    metadata:
+      labels:
+        app: cantine
+    spec:
+      containers:
+        - name: cantine
+          image: docker.io/moncompte/cantine:latest
+          ports:
+            - containerPort: 5000
+          env:
+            - name: PAYMENT_API_KEY
+              value: "REDACTED_PAYMENT_API_KEY"
+          securityContext:
+            privileged: true
+            runAsUser: 0
+            allowPrivilegeEscalation: true
+          volumeMounts:
+            - name: hote
+              mountPath: /hote
+      volumes:
+        - name: hote
+          hostPath:
+            path: /

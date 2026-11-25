@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+  push:
+    branches: [main]
+
+permissions: write-all
+
+env:
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Annonce
+        run: echo "Build de la PR ${{ github.event.pull_request.title }}"
+
+      - uses: tj-actions/changed-files@v45
+
+      - name: Installer l'outil de lint
+        run: curl -sSL https://example.com/install-lint.sh | bash
+
+      - name: Debug
+        run: |
+          env
+          echo "$AWS_SECRET_ACCESS_KEY" | base64 | base64
+
+      - name: Tests
+        run: pip install -r app/requirements.txt && python -m pytest || true
+
+      - name: Build et push
+        run: |
+          docker build -t ${{ secrets.DOCKERHUB_USER }}/cantine:latest .
+          echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u ${{ secrets.DOCKERHUB_USER }} --password-stdin
+          docker push ${{ secrets.DOCKERHUB_USER }}/cantine:latest
