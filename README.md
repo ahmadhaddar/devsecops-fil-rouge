@@ -72,7 +72,7 @@ Tous les outils de sécurité tournent dans des conteneurs. Les versions sont fi
 
 Sur votre poste : Docker, Git, kind (version de référence : v0.33.0, Kubernetes 1.37), kubectl et Helm. Kyverno (1.20.0, chart Helm 3.10.0) s'installe au TP 6.
 
-Sous PowerShell : `"$(pwd)"` s'écrit `"${PWD}"` ; une commande coupée par des `\` en fin de ligne se coupe avec un accent grave `` ` `` (ou s'écrit sur une seule ligne) ; `grep` se remplace par `Select-String`.
+Les commandes marchent telles quelles sous macOS, sous Linux ou WSL, et sous Windows PowerShell. Deux exceptions, signalées là où elles servent : `grep` s'écrit `Select-String` sous PowerShell, et `>` y écrit le fichier en UTF-16 (TP 6). Si vous retapez une commande `docker run`, gardez les guillemets autour de tout le volume (`-v "$(pwd):/repo"`) : écrit `-v "$(pwd)":/repo`, PowerShell coupe l'argument en deux et Docker répond « invalid reference format ».
 
 ---
 
@@ -103,11 +103,11 @@ Sous PowerShell : `"$(pwd)"` s'écrit `"${PWD}"` ; une commande coupée par des 
 
 1. Cherchez les secrets dans les fichiers actuels :
    ```bash
-   docker run --rm -v "$(pwd)":/repo ghcr.io/gitleaks/gitleaks:v8.30.1 dir -v /repo
+   docker run --rm -v "$(pwd):/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 dir -v /repo
    ```
 2. Cherchez maintenant dans **tout l'historique Git** :
    ```bash
-   docker run --rm -v "$(pwd)":/repo ghcr.io/gitleaks/gitleaks:v8.30.1 git -v /repo
+   docker run --rm -v "$(pwd):/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git -v /repo
    ```
    Si Git refuse de lire le dépôt (« dubious ownership »), ajoutez `-e GIT_CONFIG_PARAMETERS="'safe.directory=*'"` après `--rm`.
 3. Questions :
@@ -124,7 +124,7 @@ Sous PowerShell : `"$(pwd)"` s'écrit `"${PWD}"` ; une commande coupée par des 
    Ajoutez `.env` au `.gitignore`.
 5. On considère que les secrets ont été révoqués chez leurs fournisseurs. Les détections de l'historique restent. Relancez gitleaks sur l'historique en écrivant un rapport, **avec l'option `--redact`** (sans elle, le rapport contiendrait les secrets en clair, dans votre dépôt) :
    ```bash
-   docker run --rm -v "$(pwd)":/repo ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact --report-path /repo/gitleaks.json /repo
+   docker run --rm -v "$(pwd):/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact --report-path /repo/gitleaks.json /repo
    ```
    Copiez l'empreinte (`Fingerprint`) de chaque détection **historique** dans un fichier `.gitleaksignore`, une par ligne, précédée d'un commentaire `# révoqué le <date>`. Relancez : seuls des secrets nouveaux doivent désormais être signalés. Ajoutez `gitleaks.json` au `.gitignore` : il ne doit jamais être commité.
 6. Bonus : installez le framework `pre-commit` et ajoutez le hook gitleaks, pour que le secret soit bloqué **avant** le commit.
@@ -137,8 +137,7 @@ Sous PowerShell : `"$(pwd)"` s'écrit `"${PWD}"` ; une commande coupée par des 
 
 1. Lancez Semgrep sur le code de l'application :
    ```bash
-   docker run --rm -v "$(pwd)":/src semgrep/semgrep:1.185.0 \
-     semgrep scan --config p/python --config p/flask /src/app
+   docker run --rm -v "$(pwd):/src" semgrep/semgrep:1.185.0 semgrep scan --config p/python --config p/flask /src/app
    ```
 2. Pour chaque résultat, remplissez le tableau :
 
@@ -158,7 +157,7 @@ Sous PowerShell : `"$(pwd)"` s'écrit `"${PWD}"` ; une commande coupée par des 
 
 1. Analysez les dépendances :
    ```bash
-   docker run --rm -v "$(pwd)":/src aquasec/trivy:0.76.2 fs --scanners vuln /src/app
+   docker run --rm -v "$(pwd):/src" aquasec/trivy:0.76.2 fs --scanners vuln /src/app
    ```
 2. Prenez les **cinq** vulnérabilités les plus graves selon le CVSS. Pour chacune, cherchez :
    - son score EPSS sur `https://www.first.org/epss/` (probabilité d'exploitation dans les 30 jours) ;
@@ -205,17 +204,16 @@ Aide pour épingler : la page de chaque action sur GitHub donne le SHA du commit
 
 1. Analysez le Dockerfile actuel :
    ```bash
-   docker run --rm -i hadolint/hadolint:v2.15.1 < Dockerfile
+   docker run --rm -v "$(pwd):/src" hadolint/hadolint:v2.15.1 hadolint /src/Dockerfile
    ```
 2. Mesurez l'image vulnérable. Votre Dockerfile a changé aux TP 1 et 3 : construisez la version du premier commit, extraite à côté de votre dépôt :
    ```bash
    git worktree add ../cantine-v1 $(git rev-list --max-parents=0 HEAD)
    docker build -t cantine:v1 ../cantine-v1
-   docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2 \
-     image --severity CRITICAL,HIGH cantine:v1
+   docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2 image --severity CRITICAL,HIGH cantine:v1
    docker history --no-trunc cantine:v1 | grep -i key
    ```
-   Notez le nombre de vulnérabilités hautes et critiques, la taille de l'image, et ce que montre `docker history`.
+   Notez le nombre de vulnérabilités hautes et critiques, la taille de l'image, et ce que montre `docker history`. Sous PowerShell, remplacez `grep -i key` par `Select-String key`.
 3. Réécrivez le Dockerfile :
    - deux étapes (multi-stage) : une étape qui installe les dépendances, une étape finale minimale ;
    - image de base `python:3.12-slim` (ou plus récente), épinglée par empreinte ;
@@ -229,8 +227,7 @@ Aide pour épingler : la page de chaque action sur GitHub donne le SHA du commit
 
 5. Produisez le SBOM de l'image :
    ```bash
-   docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$(pwd)":/out \
-     aquasec/trivy:0.76.2 image --format cyclonedx --output /out/sbom.cdx.json cantine:v2
+   docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$(pwd):/out" aquasec/trivy:0.76.2 image --format cyclonedx --output /out/sbom.cdx.json cantine:v2
    ```
 6. Ouvrez le fichier : retrouvez la version de Flask et celle d'OpenSSL. Question : une nouvelle faille sort demain dans OpenSSL ; comment le SBOM vous aide-t-il ?
 
@@ -245,10 +242,7 @@ Aide pour épingler : la page de chaque action sur GitHub donne le SHA du commit
 8. Fusionnez sur `main`, attendez la fin du pipeline, rendez le paquet `cantine` public dans les paramètres de GHCR.
 9. Vérifiez la signature depuis votre poste. Dans le nom de l'image, votre compte s'écrit en minuscules ; dans l'identité, tel qu'il s'écrit sur GitHub (majuscules comprises) :
    ```bash
-   docker run --rm ghcr.io/sigstore/cosign/cosign:v3.1.4 verify \
-     ghcr.io/<votre-compte>/cantine@sha256:<empreinte> \
-     --certificate-identity "https://github.com/<votre-compte>/devsecops-fil-rouge/.github/workflows/ci.yml@refs/heads/main" \
-     --certificate-oidc-issuer https://token.actions.githubusercontent.com
+   docker run --rm ghcr.io/sigstore/cosign/cosign:v3.1.4 verify ghcr.io/<votre-compte>/cantine@sha256:<empreinte> --certificate-identity "https://github.com/<votre-compte>/devsecops-fil-rouge/.github/workflows/ci.yml@refs/heads/main" --certificate-oidc-issuer https://token.actions.githubusercontent.com
    ```
    Question : pourquoi vérifier une identité exacte (dépôt, fichier de workflow et branche) plutôt que « n'importe quel workflow de mon compte » ?
 
@@ -264,10 +258,10 @@ Vous êtes l'équipe sécurité appelée en renfort sur le projet Cantine.
 
 1. Analysez `infra/main.tf` et `k8s/deployment.yaml` avec les outils :
    ```bash
-   docker run --rm -v "$(pwd)":/src bridgecrew/checkov:3.4.5 -d /src/infra
-   docker run --rm -v "$(pwd)":/src bridgecrew/checkov:3.4.5 -d /src/k8s
-   docker run --rm -v "$(pwd)":/src aquasec/trivy:0.76.2 config /src/infra
-   docker run --rm -v "$(pwd)":/src aquasec/trivy:0.76.2 config /src/k8s
+   docker run --rm -v "$(pwd):/src" bridgecrew/checkov:3.4.5 -d /src/infra
+   docker run --rm -v "$(pwd):/src" bridgecrew/checkov:3.4.5 -d /src/k8s
+   docker run --rm -v "$(pwd):/src" aquasec/trivy:0.76.2 config /src/infra
+   docker run --rm -v "$(pwd):/src" aquasec/trivy:0.76.2 config /src/k8s
    ```
 2. Lisez aussi les fichiers vous-mêmes : les outils ne disent pas tout.
 3. Reconstituez **le scénario d'attaque** le plus grave : par quelle porte entre l'attaquant, comment il passe de l'application au compte cloud, ce qu'il peut voler.
@@ -336,7 +330,7 @@ Rendu de l'équipe (si demandé par le formateur) : le rapport d'audit avec sa c
    ```
 2. Votre `main` est corrigé : récupérez le manifeste **vulnérable** dans le premier commit du dépôt.
    ```bash
-   git show $(git rev-list --max-parents=0 HEAD):k8s/deployment.yaml > k8s/deployment-vulnerable.yaml
+   git show "$(git rev-list --max-parents=0 HEAD):k8s/deployment.yaml" > k8s/deployment-vulnerable.yaml
    ```
    Sous Windows PowerShell 5.1, `>` écrit le fichier en UTF-16 : remplacez `> k8s/deployment-vulnerable.yaml` par `| Out-File -Encoding ascii k8s/deployment-vulnerable.yaml`. Ne commitez pas ce fichier.
 
@@ -381,7 +375,7 @@ Les problèmes les plus fréquents, regroupés ici. Les consignes des TP restent
 
 **Git refuse de lire le dépôt dans un conteneur** (« dubious ownership »). Le dossier monté appartient à un autre utilisateur que celui du conteneur. Ajoutez `-e GIT_CONFIG_PARAMETERS="'safe.directory=*'"` après `--rm` dans la commande `docker run` (TP 1, gitleaks sur l'historique).
 
-**Une commande ne passe pas sous PowerShell.** `"$(pwd)"` s'écrit `"${PWD}"` ; une commande coupée par des `\` en fin de ligne se coupe avec un accent grave `` ` `` (ou s'écrit sur une seule ligne) ; `grep` se remplace par `Select-String`. Sous Windows PowerShell 5.1, `>` écrit en UTF-16 : utilisez `| Out-File -Encoding ascii <fichier>` (TP 6).
+**Une commande ne passe pas sous PowerShell.** « invalid reference format » : les guillemets n'entourent pas tout le volume ; écrivez `-v "$(pwd):/repo"`, pas `-v "$(pwd)":/repo`. « The '<' operator is reserved » : copiez la commande depuis ce README, qui n'utilise pas `<`. `grep` se remplace par `Select-String`. Sous Windows PowerShell 5.1, `>` écrit en UTF-16 : utilisez `| Out-File -Encoding ascii <fichier>` (TP 6). Une commande trouvée ailleurs, coupée par des `\` en fin de ligne, se coupe avec un accent grave `` ` `` sous PowerShell.
 
 **Le pipeline ne se lance pas dans votre fork.** Les Actions sont désactivées par défaut sur un fork : onglet **Actions** du fork, puis bouton « I understand my workflows, go ahead and enable them ». Vérifiez aussi que votre pull request vise le `main` de **votre** fork, pas le dépôt d'origine.
 
