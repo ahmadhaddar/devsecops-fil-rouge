@@ -17,29 +17,29 @@ Cantine est une petite API Flask qui sert les menus d'une cantine scolaire. Elle
 | Infrastructure | `infra/main.tf` |
 | Déploiement et exécution | `k8s/deployment.yaml` |
 
-## Comment travailler
+## Votre main et les corrections
 
-- **Votre `main` est votre espace de travail.** Vous y faites les TP **un après l'autre**, dans l'ordre : chaque TP repart de ce que vous avez corrigé au précédent. Les commandes de chaque TP sont ci-dessous : copiez-les d'ici plutôt que du tableau.
-- **Les corrections sont sur des branches séparées** du dépôt d'origine, publiées au fil du cours. Chacune contient aussi les corrections des TP précédents : si vous êtes en retard, repartez de la dernière.
+- Le `main` de votre fork est votre espace de travail : faites les TP **un après l'autre**, dans l'ordre. Chaque TP repart de ce que vous avez corrigé au précédent. Tout cet énoncé est aussi dans le README de votre fork : copiez les commandes de là plutôt que du tableau.
+- Après chaque TP, sa correction est ajoutée au `main` du dépôt d'origine, dans un dossier `corrections/`. Chaque dossier reprend l'arborescence du dépôt et contient les fichiers corrigés à la fin du TP, corrections précédentes comprises : si vous êtes en retard, repartez du dernier.
 
-  | TP | Branche de correction |
+  | TP | Dossier |
   | --- | --- |
-  | TP 1 · Les secrets | `correction-tp1-secrets` |
-  | TP 2 · L'analyse statique | `correction-tp2-sast` |
-  | TP 3 · Les dépendances | `correction-tp3-dependances` |
-  | TP 4 · Le pipeline | `correction-tp4-pipeline` |
-  | TP 5 · L'image, le SBOM et la signature | `correction-tp5-image` |
-  | Atelier · Défense | `correction-atelier` |
-  | TP 6 · Le cluster | `correction-tp6-cluster` |
+  | TP 1 · Les secrets | `corrections/tp1-secrets/` |
+  | TP 2 · L'analyse statique | `corrections/tp2-sast/` |
+  | TP 3 · Les dépendances | `corrections/tp3-dependances/` |
+  | TP 4 · Le pipeline | `corrections/tp4-pipeline/` |
+  | TP 5 · L'image, le SBOM et la signature | `corrections/tp5-image/` |
+  | Atelier · Défense | `corrections/atelier/` |
+  | TP 6 · Le cluster | `corrections/tp6-cluster/` |
 
-- **Ne fusionnez jamais une correction dans votre `main`** : vous auriez des conflits partout. Comparez, puis reprenez seulement le fichier qui vous manque. Commitez votre travail avant, car `git checkout` remplace votre fichier :
+- Pour la récupérer : `git pull --no-edit upstream main` (le remote `upstream` s'ajoute au TP 0), ou le bouton **Sync fork** sur la page de votre fork, puis `git pull`. Vous ne modifiez jamais `corrections/` : il n'y a pas de conflit. L'option `--no-edit` évite que Git ouvre un éditeur pour le message de fusion. Commitez votre travail avant.
+- Pour vous en servir : comparez avec votre fichier, puis, au besoin, copiez le fichier corrigé à sa place (la même commande `cp` marche sous PowerShell) :
   ```bash
-  git fetch upstream
-  git diff main upstream/correction-tp4-pipeline
-  git checkout upstream/correction-tp4-pipeline -- .github/workflows/ci.yml
+  git diff --no-index .github/workflows/ci.yml corrections/tp4-pipeline/.github/workflows/ci.yml
+  cp corrections/tp4-pipeline/.github/workflows/ci.yml .github/workflows/ci.yml
   ```
-  Le remote `upstream` (le dépôt d'origine) s'ajoute au TP 0, étape 1.
-- Les corrections du TP 5, de l'atelier et du TP 6 contiennent le compte GitHub du formateur (image du manifeste, politique Kyverno, CODEOWNERS) : remplacez-le par le vôtre en les reprenant.
+- Les workflows rangés dans `corrections/` ne s'exécutent pas : GitHub ne lit que `.github/workflows/` à la racine.
+- Les corrections du TP 5, de l'atelier et du TP 6 contiennent le compte GitHub du formateur (image du manifeste, politique Kyverno, CODEOWNERS) : remplacez-le par le vôtre.
 
 ## Sommaire
 
@@ -79,7 +79,7 @@ Sous PowerShell : `"$(pwd)"` s'écrit `"${PWD}"` ; une commande coupée par des 
 ## TP 0 · Prise en main (séance 1, 25 min)
 
 1. Avec votre compte GitHub personnel, forkez le dépôt https://github.com/PaulBoiss/devsecops-fil-rouge (l'adresse est aussi au tableau), **en décochant « Copy the main branch only »** (l'atelier de la séance 5 utilise une autre branche), puis clonez **votre** fork.
-   Ajoutez ensuite le dépôt d'origine comme second remote, `upstream`, en lecture seule. Il servira à récupérer une branche publiée en cours de route, sans refaire de fork :
+   Ajoutez ensuite le dépôt d'origine comme second remote, `upstream`, en lecture seule. Il servira à récupérer les corrections publiées après chaque TP, sans refaire de fork :
    ```bash
    git remote add upstream https://github.com/PaulBoiss/devsecops-fil-rouge.git
    git remote -v
