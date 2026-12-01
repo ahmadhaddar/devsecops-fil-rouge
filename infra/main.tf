@@ -1,7 +1,5 @@
 provider "aws" {
   region     = "us-east-1"
-  access_key = "REDACTED_AWS_ACCESS_KEY"
-  secret_key = "REDACTED_AWS_SECRET_KEY"
 }
 
 resource "aws_security_group" "web" {
@@ -67,7 +65,7 @@ resource "aws_instance" "web" {
 
   user_data = <<-EOF
     #!/bin/bash
-    docker run -d -p 5000:5000 -e PAYMENT_API_KEY=REDACTED_PAYMENT_API_KEY moncompte/cantine:latest
+    docker run -d -p 5000:5000 -e PAYMENT_API_KEY=$PAYMENT_API_KEY moncompte/cantine:latest
   EOF
 }
 

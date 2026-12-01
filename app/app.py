@@ -1,3 +1,4 @@
+import os
 import sqlite3
 import subprocess
 
@@ -5,9 +6,9 @@ import yaml
 from flask import Flask, jsonify, request
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "REDACTED_SECRET_KEY"
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
 
-PAYMENT_API_KEY = "REDACTED_PAYMENT_API_KEY"
+PAYMENT_API_KEY = os.environ.get("PAYMENT_API_KEY")
 
 DB = "cantine.db"
 
