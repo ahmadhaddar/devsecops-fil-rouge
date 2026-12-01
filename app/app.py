@@ -1,6 +1,5 @@
 import os
 import sqlite3
-import subprocess
 
 import yaml
 from flask import Flask, jsonify, request
@@ -14,11 +13,10 @@ DB = "cantine.db"
 
 
 def init_db():
-    conn = sqlite3.connect(DB)
-    conn.execute("CREATE TABLE IF NOT EXISTS menus (day TEXT, name TEXT, price REAL)")
-    conn.execute("INSERT INTO menus VALUES ('lundi', 'Lasagnes', 4.5)")
-    conn.commit()
-    conn.close()
+    with sqlite3.connect(DB) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS menus (day TEXT, name TEXT, price REAL)")
+        conn.execute("INSERT INTO menus VALUES ('lundi', 'Lasagnes', 4.5)")
+        conn.commit()
 
 
 @app.route("/health")
@@ -29,24 +27,20 @@ def health():
 @app.route("/menus")
 def menus():
     day = request.args.get("day", "lundi")
-    conn = sqlite3.connect(DB)
-    rows = conn.execute(f"SELECT name, price FROM menus WHERE day = '{day}'").fetchall()
+    with sqlite3.connect(DB) as conn:
+        rows = conn.execute("SELECT name, price FROM menus WHERE day = ?", (day,)).fetchall()
     return jsonify(rows)
-
-
-@app.route("/ping")
-def ping():
-    host = request.args.get("host", "localhost")
-    result = subprocess.run(f"ping -c 1 {host}", shell=True, capture_output=True, text=True)
-    return result.stdout
 
 
 @app.route("/import", methods=["POST"])
 def import_menus():
-    data = yaml.load(request.data, Loader=yaml.Loader)
+    data = yaml.safe_load(request.data)
+    if not isinstance(data, (list, dict)):
+        return {"error": "invalid payload"}, 400
     return {"imported": len(data)}
 
 
 if __name__ == "__main__":
     init_db()
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    # Écoute sur 0.0.0.0 requise dans le conteneur Docker pour exposer le port 5000
+    app.run(host="0.0.0.0", port=5000, debug=False)  # nosemgrep: python.flask.security.audit.app-run-param-config.avoid_app_run_with_bad_host
